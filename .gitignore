@@ -1,0 +1,73 @@
+# Android Studio
+
+.android
+
+# Gradle
+
+.gradle
+
+# Local configs
+
+local.properties
+
+# IDE configs
+
+.idea
+
+.kotlin
+
+# Build files
+
+**/build/
+
+# Android Studio temp files
+
+*.iml
+
+# System files
+
+.env*
+
+# Library files
+
+*.jar
+
+# Shared preferences and databases
+
+*.db
+*.sqlite*
+
+# Generated files
+
+*.apk
+*.aab
+
+# Keystore files
+
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+
+# Credentials
+
+credentials*.json
+*-credentials.json
+google-services.json
+
+# Promo video files
+
+promo-video/
+
+# Temporary files
+
+*.tmp
+
+# Video files
+
+*.mp4
+*.mov

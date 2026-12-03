@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.ApkGallery" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#43A047</item>
+        <item name="colorPrimaryDark">#2E7D32</item>
+        <item name="colorAccent">#66BB6A</item>
+    </style>
+</resources>
