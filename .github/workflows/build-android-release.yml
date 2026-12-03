@@ -156,6 +156,16 @@ jobs:
           path: unsigned
           merge-multiple: true
 
+      - name: Flatten downloaded artifact layout
+        run: |
+          # upload-artifact preserves the Gradle tree for the APK path, so
+          # after download it sits nested; move it beside the manifest.
+          if [ -f unsigned/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            mv unsigned/app/build/outputs/apk/release/app-release-unsigned.apk unsigned/app-release-unsigned.apk
+          fi
+          test -f unsigned/app-release-unsigned.apk
+          test -f unsigned/pre-build-info.json
+
       - name: Verify unsigned artifact integrity (hard fail)
         env:
           EXPECTED_APK_SHA256: ${{ needs.build.outputs.unsigned_apk_sha256 }}
