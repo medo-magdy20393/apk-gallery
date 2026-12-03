@@ -88,8 +88,13 @@ jobs:
           apk = "app/build/outputs/apk/release/app-release-unsigned.apk"
           data = open(apk, "rb").read()
           java_v = subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines()[0]
-          gradle_v = subprocess.run(["./gradlew", "--version"], capture_output=True, text=True).stdout
-          gradle_line = next((l.strip() for l in gradle_v.splitlines() if l.startswith("Gradle")), "Gradle")
+          # The sign job has no repo checkout, so ./gradlew may not exist here;
+          # the Gradle version is provenance metadata only — never fail on it.
+          try:
+              gradle_v = subprocess.run(["./gradlew", "--version"], capture_output=True, text=True).stdout
+              gradle_line = next((l.strip() for l in gradle_v.splitlines() if l.startswith("Gradle")), "Gradle")
+          except Exception:
+              gradle_line = "Gradle (not queried in sign job)"
           info = {
               "repo": os.environ["GITHUB_REPOSITORY"],
               "commit": os.environ["GITHUB_SHA"],
@@ -223,8 +228,13 @@ jobs:
           apk = "app-release-signed.apk"
           data = open(apk, "rb").read()
           java_v = subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines()[0]
-          gradle_v = subprocess.run(["./gradlew", "--version"], capture_output=True, text=True).stdout
-          gradle_line = next((l.strip() for l in gradle_v.splitlines() if l.startswith("Gradle")), "Gradle")
+          # The sign job has no repo checkout, so ./gradlew does not exist
+          # here; the Gradle version is provenance metadata only.
+          try:
+              gradle_v = subprocess.run(["./gradlew", "--version"], capture_output=True, text=True).stdout
+              gradle_line = next((l.strip() for l in gradle_v.splitlines() if l.startswith("Gradle")), "Gradle")
+          except Exception:
+              gradle_line = "Gradle (not queried in sign job)"
           info = {
               "repo": os.environ["GITHUB_REPOSITORY"],
               "commit": os.environ["GITHUB_SHA"],
