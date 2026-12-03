@@ -33,9 +33,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun generateTiles(): List<Tile> {
         val colors = intArrayOf(
-            0xFFE57373, 0xFFF06292, 0xFFBA68C8, 0xFF9575CD, 0xFF7986CB,
-            0xFF64B5F6, 0xFF4FC3F7, 0xFF4DD0E1, 0xFF4DB6AC, 0xFF81C784,
-            0xFFAED581, 0xFFFF8A65
+            0xFFE57373.toInt(), 0xFFF06292.toInt(), 0xFFBA68C8.toInt(), 0xFF9575CD.toInt(), 0xFF7986CB.toInt(),
+            0xFF64B5F6.toInt(), 0xFF4FC3F7.toInt(), 0xFF4DD0E1.toInt(), 0xFF4DB6AC.toInt(), 0xFF81C784.toInt(),
+            0xFFAED581.toInt(), 0xFFFF8A65.toInt()
         )
         return colors.mapIndexed { index, color ->
             Tile("Tile ${index + 1}", color)

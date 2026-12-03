@@ -12,7 +12,7 @@ class DetailActivity : AppCompatActivity() {
 
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        val label = intent.getStringExtra(MainActivity.EXTRA_LABEL) ?? ""
+        val label = intent.getStringExtra(MainActivity.EXTRA_LABEL) ?: ""
         val color = intent.getIntExtra(MainActivity.EXTRA_COLOR, 0)
 
         findViewById<android.widget.TextView>(R.id.detailLabel).text = label
