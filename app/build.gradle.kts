@@ -15,10 +15,16 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        // Local/debug builds keep the dev identity; the production release
+        // applicationId is overridden per variant below. The Kotlin namespace
+        // stays com.apkgallery so sources, components and generated classes
+        // keep their existing package names.
         applicationId = "com.apkgallery"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
+        // CI injects a monotonic VERSION_CODE (BASE 1000 + run * 100 + attempt,
+        // see build-android-release.yml). Local builds keep the 2.0.0 code.
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 2
         versionName = "2.0.0"
         // Compose UI tests use JUnit4; register the AndroidX runner so the
         // instrumentation APK declares androidx.test.runner.AndroidJUnitRunner
@@ -102,8 +108,24 @@ android {
     buildFeatures {
         compose = true
     }
+}
 
-
+// The approved production identity is com.eslam.apkgallery (locked for the
+// downstream Esso Builder target). Debug and other development variants keep
+// com.apkgallery so existing debug installs are not disrupted. applicationId
+// is a variant property: build-type suffixes can only extend an ID, not
+// replace it, so set the final ID per variant here. The Kotlin namespace above
+// remains com.apkgallery — sources and manifest components are unaffected.
+androidComponents {
+    onVariants { variant ->
+        variant.applicationId.set(
+            if (variant.buildType == "release") {
+                "com.eslam.apkgallery"
+            } else {
+                "com.apkgallery"
+            }
+        )
+    }
 }
 
 dependencies {

@@ -50,24 +50,48 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@d9c87d481d55275bb5441eef3fe0e46805f9ef70 # v3
 
+      - name: Compute CI version
+        id: versions
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          if [ "$RUN_ATTEMPT" -ge 100 ]; then
+            echo "::error::run attempt $RUN_ATTEMPT would collide with the next run number"
+            exit 1
+          fi
+          VERSION_CODE=$((1000 + RUN_NUMBER * 100 + RUN_ATTEMPT))
+          VERSION_NAME="2.0.0"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "Building versionCode=$VERSION_CODE versionName=$VERSION_NAME"
+
       - name: Build unsigned release APK
+        env:
+          VERSION_CODE: ${{ steps.versions.outputs.version_code }}
+          VERSION_NAME: ${{ steps.versions.outputs.version_name }}
         run: |
           sh ./gradlew -PciUnsignedRelease=true assembleRelease --stacktrace
           test -f app/build/outputs/apk/release/app-release-unsigned.apk
 
-      - name: Verify APK version metadata
-        id: versions
+      - name: Verify APK identity and version metadata
+        env:
+          EXPECTED_APPLICATION_ID: com.eslam.apkgallery
+          EXPECTED_VERSION_CODE: ${{ steps.versions.outputs.version_code }}
+          EXPECTED_VERSION_NAME: ${{ steps.versions.outputs.version_name }}
         run: |
           APK=app/build/outputs/apk/release/app-release-unsigned.apk
           APKANALYZER="$(find "$ANDROID_HOME"/cmdline-tools -path '*/bin/apkanalyzer' -type f | sort -V | tail -1)"
           test -x "$APKANALYZER"
+          APPLICATION_ID="$("$APKANALYZER" manifest application-id "$APK")"
           VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
           VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
-          test "$VERSION_CODE" = "2"
-          test "$VERSION_NAME" = "2.0.0"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
-          echo "Verified APK versionCode=$VERSION_CODE versionName=$VERSION_NAME"
+          test "$APPLICATION_ID" = "$EXPECTED_APPLICATION_ID"
+          test "$VERSION_CODE" = "$EXPECTED_VERSION_CODE"
+          test "$VERSION_NAME" = "$EXPECTED_VERSION_NAME"
+          echo "Verified APK applicationId=$APPLICATION_ID versionCode=$VERSION_CODE versionName=$VERSION_NAME"
 
       - name: Generate pre-sign manifest and hashes
         id: hashes
@@ -278,6 +302,25 @@ jobs:
           sys.exit(0 if ok else 1)
           PYEOF
 
+      - name: Package signed build for Esso Builder
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          python3 - <<'PYEOF'
+          import os, zipfile
+          name = "apk-gallery-android-{}-{}.zip".format(
+              os.environ["RUN_NUMBER"], os.environ["RUN_ATTEMPT"]
+          )
+          # Esso Builder expects build-info.json and the one hashed APK at the
+          # ZIP root, not nested under a directory.
+          with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED) as z:
+              for member in ("app-release-signed.apk", "build-info.json"):
+                  z.write(member, arcname=member)
+          with zipfile.ZipFile(name) as z:
+              print("Packaged", name, z.namelist())
+          PYEOF
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
@@ -286,3 +329,4 @@ jobs:
           files: |
             app-release-signed.apk
             build-info.json
+            apk-gallery-android-${{ github.run_number }}-${{ github.run_attempt }}.zip
