@@ -76,10 +76,11 @@ android {
     }
 
     val releaseSigning = releaseSigningConfig()
+    val useUnsignedRelease = providers.gradleProperty("ciUnsignedRelease").orNull == "true"
 
     buildTypes {
         release {
-            signingConfig = releaseSigning
+            signingConfig = if (useUnsignedRelease) null else releaseSigning
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
