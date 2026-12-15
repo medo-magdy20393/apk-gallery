@@ -1,0 +1,9 @@
+#!/bin/sh
+# Gallery verification gate. Enable once per clone with:
+#   git config core.hooksPath .githooks
+# Git runs hooks from the repository root, including on Windows (Git Bash),
+# and feeds the pushed refs on stdin - this hook never reads it.
+#
+# Using `sh` explicitly means the wrapper does not depend on gradlew's
+# executable bit, which is not set in this repository.
+exec sh ./gradlew verifyChange --no-daemon
