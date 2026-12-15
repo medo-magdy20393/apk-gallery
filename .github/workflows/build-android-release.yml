@@ -61,7 +61,7 @@ jobs:
             exit 1
           fi
           VERSION_CODE=$((1000 + RUN_NUMBER * 100 + RUN_ATTEMPT))
-          VERSION_NAME="0.1.0-ci.${RUN_NUMBER}.${RUN_ATTEMPT}"
+          VERSION_NAME="2.0.0"
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
@@ -69,9 +69,29 @@ jobs:
           echo "Building versionCode=$VERSION_CODE versionName=$VERSION_NAME"
 
       - name: Build unsigned release APK
+        env:
+          VERSION_CODE: ${{ steps.versions.outputs.version_code }}
+          VERSION_NAME: ${{ steps.versions.outputs.version_name }}
         run: |
-          ./gradlew assembleRelease --stacktrace
+          sh ./gradlew -PciUnsignedRelease=true assembleRelease --stacktrace
           test -f app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Verify APK identity and version metadata
+        env:
+          EXPECTED_APPLICATION_ID: com.eslam.apkgallery
+          EXPECTED_VERSION_CODE: ${{ steps.versions.outputs.version_code }}
+          EXPECTED_VERSION_NAME: ${{ steps.versions.outputs.version_name }}
+        run: |
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          APKANALYZER="$(find "$ANDROID_HOME"/cmdline-tools -path '*/bin/apkanalyzer' -type f | sort -V | tail -1)"
+          test -x "$APKANALYZER"
+          APPLICATION_ID="$("$APKANALYZER" manifest application-id "$APK")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
+          VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
+          test "$APPLICATION_ID" = "$EXPECTED_APPLICATION_ID"
+          test "$VERSION_CODE" = "$EXPECTED_VERSION_CODE"
+          test "$VERSION_NAME" = "$EXPECTED_VERSION_NAME"
+          echo "Verified APK applicationId=$APPLICATION_ID versionCode=$VERSION_CODE versionName=$VERSION_NAME"
 
       - name: Generate pre-sign manifest and hashes
         id: hashes
@@ -82,16 +102,16 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          VERSION_CODE: ${{ steps.versions.outputs.version_code }}
+          VERSION_NAME: ${{ steps.versions.outputs.version_name }}
         run: |
           python3 - <<'PYEOF'
           import hashlib, json, os, subprocess
           apk = "app/build/outputs/apk/release/app-release-unsigned.apk"
           data = open(apk, "rb").read()
           java_v = subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines()[0]
-          # The sign job has no repo checkout, so ./gradlew may not exist here;
-          # the Gradle version is provenance metadata only — never fail on it.
           try:
-              gradle_v = subprocess.run(["./gradlew", "--version"], capture_output=True, text=True).stdout
+              gradle_v = subprocess.run(["sh", "./gradlew", "--version"], capture_output=True, text=True).stdout
               gradle_line = next((l.strip() for l in gradle_v.splitlines() if l.startswith("Gradle")), "Gradle")
           except Exception:
               gradle_line = "Gradle (not queried in sign job)"
@@ -163,8 +183,6 @@ jobs:
 
       - name: Flatten downloaded artifact layout
         run: |
-          # upload-artifact preserves the Gradle tree for the APK path, so
-          # after download it sits nested; move it beside the manifest.
           if [ -f unsigned/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
             mv unsigned/app/build/outputs/apk/release/app-release-unsigned.apk unsigned/app-release-unsigned.apk
           fi
@@ -228,13 +246,6 @@ jobs:
           apk = "app-release-signed.apk"
           data = open(apk, "rb").read()
           java_v = subprocess.run(["java", "-version"], capture_output=True, text=True).stderr.splitlines()[0]
-          # The sign job has no repo checkout, so ./gradlew does not exist
-          # here; the Gradle version is provenance metadata only.
-          try:
-              gradle_v = subprocess.run(["./gradlew", "--version"], capture_output=True, text=True).stdout
-              gradle_line = next((l.strip() for l in gradle_v.splitlines() if l.startswith("Gradle")), "Gradle")
-          except Exception:
-              gradle_line = "Gradle (not queried in sign job)"
           info = {
               "repo": os.environ["GITHUB_REPOSITORY"],
               "commit": os.environ["GITHUB_SHA"],
@@ -243,7 +254,7 @@ jobs:
               "runNumber": int(os.environ["GITHUB_RUN_NUMBER"]),
               "runAttempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
               "builtAt": subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"], capture_output=True, text=True).stdout.strip(),
-              "tools": {"runnerOs": "ubuntu-24.04", "java": java_v, "gradle": gradle_line},
+              "tools": {"runnerOs": "ubuntu-24.04", "java": java_v, "gradle": "Gradle (not queried in sign job)"},
               "versionCode": int(os.environ["VERSION_CODE"]),
               "versionName": os.environ["VERSION_NAME"],
               "files": [{"name": "app-release-signed.apk", "sizeBytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}],
@@ -254,6 +265,7 @@ jobs:
           PYEOF
 
       - name: Upload signed artifact
+        id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: apk-gallery-release
@@ -290,6 +302,25 @@ jobs:
           sys.exit(0 if ok else 1)
           PYEOF
 
+      - name: Package signed build for Esso Builder
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          python3 - <<'PYEOF'
+          import os, zipfile
+          name = "apk-gallery-android-{}-{}.zip".format(
+              os.environ["RUN_NUMBER"], os.environ["RUN_ATTEMPT"]
+          )
+          # Esso Builder expects build-info.json and the one hashed APK at the
+          # ZIP root, not nested under a directory.
+          with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED) as z:
+              for member in ("app-release-signed.apk", "build-info.json"):
+                  z.write(member, arcname=member)
+          with zipfile.ZipFile(name) as z:
+              print("Packaged", name, z.namelist())
+          PYEOF
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
@@ -298,3 +329,4 @@ jobs:
           files: |
             app-release-signed.apk
             build-info.json
+            apk-gallery-android-${{ github.run_number }}-${{ github.run_attempt }}.zip

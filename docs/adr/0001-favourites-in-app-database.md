@@ -1,0 +1,3 @@
+# Favourites stored in an app-private database, not MediaStore
+
+Favourite state lives in the app's own database, keyed by MediaStore photo ID — not in Android's system `IS_FAVORITE` flag. The system flag would share favourites with other gallery apps, but writing it requires a system permission dialog per batch of changes (`MediaStore.createFavoriteRequest`), which makes tapping the heart icon feel heavy, and it requires Android 11+. Instant, silent heart-taps were judged more important than cross-app visibility. Consequence: favourites are invisible to other apps, and hearts survive file moves only as far as the MediaStore ID remains stable.

@@ -1,0 +1,20 @@
+name: Verify
+
+# Dormant until a remote is added: GitHub Actions only runs once this file is
+# pushed to a remote repository. Until then the same gate runs locally via the
+# versioned pre-push hook in .githooks/pre-push.
+on: [push, pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify (tests, lint, debug assembly)
+        run: sh ./gradlew verifyChange --no-daemon
