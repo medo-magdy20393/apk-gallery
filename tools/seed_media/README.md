@@ -219,3 +219,23 @@ POCO X3 Pro run indexed 4,200 items and measured 8/385 janky frames (2.08%)
 across the documented 12-swipe procedure. Device/build details and remaining
 recomposition work are recorded in
 `.scratch/nav-and-perf/issues/04-grid-performance.md`.
+
+### Ticket 20 media analysis benchmark
+
+Prerequisites: build/install the debug app and androidTest APK on one authorized
+connected device (`adb devices`), load the generated fixture into
+`Pictures/GalleryV2Seed`, and grant the app media/photo access in Android
+Settings. The benchmark requires the fixture to be readable; when opted in,
+missing or duplicate fixture rows fail the instrumentation test.
+
+Run only the benchmark on the attached device. The instrumentation arguments
+select the benchmark class and opt in to the run.
+
+```powershell
+adb shell am instrument -w -e runMediaAnalysisBenchmark true -e class com.apkgallery.benchmark.MediaAnalysisBenchmarkTest com.apkgallery.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+The test processes SHA-256 for all seeded images and samples one image in 25
+for BitmapFactory and `loadThumbnail` timings. SHA-256 and thumbnail measurements
+run before sampled decode, then dHash consumes that same bounded 128 px decode;
+this fixed order can affect later timings through cache and thermal state.
