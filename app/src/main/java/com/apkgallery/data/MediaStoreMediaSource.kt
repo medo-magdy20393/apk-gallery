@@ -165,6 +165,7 @@ class MediaStoreMediaSource(
             MediaStore.MediaColumns.DATE_ADDED,
             MediaStore.MediaColumns.BUCKET_ID,
             MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+            MediaStore.MediaColumns.DISPLAY_NAME,
         )
         if (useRelativePath) {
             projections.add(MediaStore.MediaColumns.RELATIVE_PATH)
@@ -191,6 +192,7 @@ class MediaStoreMediaSource(
             val dateCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
             val bucketIdCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_ID)
             val bucketNameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+            val displayNameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
             val pathCol = if (useRelativePath) {
                 cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
             } else {
@@ -205,6 +207,7 @@ class MediaStoreMediaSource(
                 val dateAdded = cursor.getLong(dateCol) * 1000L
                 val bucketId = cursor.getString(bucketIdCol) ?: ""
                 val bucketDisplayName = cursor.getString(bucketNameCol) ?: ""
+                val displayName = cursor.getString(displayNameCol) ?: ""
                 val rawPath = cursor.getString(pathCol) ?: ""
                 val path = if (useRelativePath) {
                     MediaPaths.deriveRelativeDirectory(rawPath)
@@ -226,6 +229,7 @@ class MediaStoreMediaSource(
                         relativePath = path,
                         isVideo = isVideo,
                         durationMs = durationMs,
+                        name = displayName,
                     )
                 )
             }

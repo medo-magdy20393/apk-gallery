@@ -10,6 +10,8 @@ data class MediaItem(
     val relativePath: String,
     val isVideo: Boolean,
     val durationMs: Long = 0,
+    /** File display name, e.g. "IMG_0001.jpg"; Search matches against it. */
+    val name: String = "",
 )
 
 fun MediaItem.toFavouriteKey(): FavouriteKey = FavouriteKey(id, isVideo)

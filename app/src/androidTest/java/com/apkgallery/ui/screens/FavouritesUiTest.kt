@@ -23,7 +23,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
 
-private class FakeFavouritesSource : FavouritesSource {
+// Fixtures for this Android test source set. They are `internal` (not file-private)
+// so sibling tests in this package, e.g. HomeUiTest, reuse them instead of
+// declaring their own duplicates.
+internal class FakeFavouritesSource : FavouritesSource {
 
     private val _favourites = MutableStateFlow<Map<FavouriteKey, Long>>(emptyMap())
 
@@ -51,7 +54,7 @@ private class FakeFavouritesSource : FavouritesSource {
     }
 }
 
-private class FakeMediaSource : MediaSource {
+internal class FakeMediaSource : MediaSource {
 
     private val mediaItems = mutableListOf<MediaItem>()
     private val _mediaItemsFlow = MutableStateFlow<List<MediaItem>>(emptyList())
@@ -66,7 +69,7 @@ private class FakeMediaSource : MediaSource {
     override fun observeMediaItems(): Flow<List<MediaItem>> = _mediaItemsFlow.asStateFlow()
 }
 
-private class FakeIgnoredFoldersSource : IgnoredFoldersSource {
+internal class FakeIgnoredFoldersSource : IgnoredFoldersSource {
 
     private val _ignored = MutableStateFlow<Set<String>>(emptySet())
 

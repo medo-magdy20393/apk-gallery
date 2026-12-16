@@ -15,12 +15,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +48,6 @@ internal fun HomeGrid(
     onFavouritesClick: () -> Unit,
     onAlbumClick: (Album) -> Unit,
     onIgnoreFolder: (String) -> Unit,
-    onShowIgnoredFolders: () -> Unit,
     mediaAccess: MediaAccess = MediaAccess.Full,
     onManageMediaAccess: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -86,18 +83,6 @@ internal fun HomeGrid(
                 result = favouritesSection,
                 onClick = onFavouritesClick,
             )
-        }
-        item(key = "ignored_folders_entry") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                IconButton(onClick = onShowIgnoredFolders) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Ignored folders")
-                }
-            }
         }
         items(albums, key = { it.bucketId }) { album ->
             AlbumCard(
