@@ -18,6 +18,7 @@ import com.apkgallery.ui.screens.AlbumScreen
 import com.apkgallery.ui.screens.FavouritesScreen
 import com.apkgallery.ui.screens.HomeScreen
 import com.apkgallery.ui.screens.IgnoredFoldersScreen
+import com.apkgallery.ui.screens.SearchScreen
 
 @Composable
 fun GalleryNavHost(
@@ -50,8 +51,24 @@ fun GalleryNavHost(
                 onShowIgnoredFolders = {
                     navController.navigate("ignored_folders")
                 },
+                onSearchClick = {
+                    navController.navigate("search")
+                },
                 mediaAccess = mediaAccess,
                 onManageMediaAccess = onManageMediaAccess,
+            )
+        }
+
+        composable("search") {
+            SearchScreen(
+                mediaSource = mediaSource,
+                favouritesSource = favouritesSource,
+                ignoredFoldersSource = ignoredFoldersSource,
+                settingsSource = settingsSource,
+                onBack = { navController.popBackStack() },
+                onAlbumClick = { bucketId ->
+                    navController.navigate("album/${Uri.encode(bucketId)}")
+                },
             )
         }
 

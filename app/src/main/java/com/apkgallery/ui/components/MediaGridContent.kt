@@ -15,10 +15,13 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -150,6 +153,18 @@ fun MediaGridContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     settingsSource: SettingsSource? = null,
+    /** Hides this grid's own browsing top bar while keeping multi-select. */
+    embedded: Boolean = false,
+    /** Extra actions shown in the browsing top bar, before the Columns menu. */
+    actions: @Composable RowScope.() -> Unit = {},
+    /**
+     * Content above the grid while browsing, such as a search field. It is only
+     * composed while browsing, so it can never change the shown items while the
+     * viewer is open or multi-select is active.
+     */
+    header: @Composable () -> Unit = {},
+    /** Replaces the default "No items" text when there is nothing to show. */
+    emptyContent: (@Composable () -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val gridColumns by (settingsSource?.gridColumns ?: remember { kotlinx.coroutines.flow.MutableStateFlow(DEFAULT_GRID_COLUMNS) })
@@ -314,6 +329,10 @@ fun MediaGridContent(
                     onGridMeasured = { gridWidthPx = it },
                     favouritesSource = favouritesSource,
                     onBack = onBack,
+                    embedded = embedded,
+                    actions = actions,
+                    header = header,
+                    emptyContent = emptyContent,
                     paddingModifier = Modifier,
                     gridState = gridState,
                     dragSelection = dragSelection,
@@ -363,7 +382,9 @@ fun MediaGridContent(
 private fun MediaGridBody(
     title: String, gridColumns: Int, requestSizePx: Int, onColumnsChange: (Int) -> Unit,
     onPinchZoom: (Float) -> Unit, onGestureEnd: () -> Unit, onGridMeasured: (Int) -> Unit, favouritesSource: FavouritesSource,
-    onBack: () -> Unit, paddingModifier: Modifier, gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    onBack: () -> Unit, embedded: Boolean, actions: @Composable RowScope.() -> Unit,
+    header: @Composable () -> Unit, emptyContent: (@Composable () -> Unit)?,
+    paddingModifier: Modifier, gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     dragSelection: DragSelectionState, multiSelectState: MultiSelectState,
     setMultiSelectState: (MultiSelectState) -> Unit, multiSelectStateLatest: () -> MultiSelectState,
     setShowMoveDialog: (Boolean) -> Unit,
@@ -444,7 +465,7 @@ private fun MediaGridBody(
                         }
                     },
                 )
-            } else {
+            } else if (!embedded) {
                 TopAppBar(
                     title = { Text(title) },
                     navigationIcon = {
@@ -456,6 +477,7 @@ private fun MediaGridBody(
                         }
                     },
                     actions = {
+                        actions()
                         Box {
                             TextButton(onClick = { showColumnsMenu = true }) {
                                 Text("Columns · $gridColumns", style = MaterialTheme.typography.labelLarge)
@@ -509,157 +531,180 @@ private fun MediaGridBody(
         },
         modifier = paddingModifier,
     ) { paddingValues ->
-        if (dateGroups.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "No items",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+        ) {
+            // Browsing chrome (for example a search field) is composed only
+            // while browsing, so it cannot change the query or navigate away
+            // while the viewer is open or multi-select is active.
+            if (!multiSelectState.isSelecting) {
+                header()
+                if (embedded && title.isNotBlank()) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
             }
-        } else {
-            Box(Modifier.fillMaxSize().padding(paddingValues).pointerInput(scrubberGroups, layoutDirection) {
-                if (scrubberGroups.size < 8) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val trailing = if (layoutDirection == LayoutDirection.Ltr) down.position.x >= size.width - 40.dp.toPx() else down.position.x <= 40.dp.toPx()
-                    if (!trailing || !showScrubberLatest) return@awaitEachGesture
-                    var previous = down.position
-                    var totalX = 0f
-                    var totalY = 0f
-                    var captured = false
-                    var lastCell = -1
-                    try {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val active = event.changes.filter { it.pressed }
-                            if (active.size > 1) break
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            val delta = change.position - previous
-                            previous = change.position
-                            if (!captured) {
-                                totalX += delta.x
-                                totalY += delta.y
-                                if (kotlin.math.abs(totalX) > viewConfiguration.touchSlop && kotlin.math.abs(totalX) >= kotlin.math.abs(totalY)) break
-                                if (kotlin.math.abs(totalY) > viewConfiguration.touchSlop) {
-                                    captured = true
-                                    dragging = true
-                                } else continue
+            if (dateGroups.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (emptyContent != null) {
+                        emptyContent()
+                    } else {
+                        Text(
+                            text = "No items",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+            } else {
+                Box(Modifier.fillMaxWidth().weight(1f).pointerInput(scrubberGroups, layoutDirection) {
+                    if (scrubberGroups.size < 8) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val trailing = if (layoutDirection == LayoutDirection.Ltr) down.position.x >= size.width - 40.dp.toPx() else down.position.x <= 40.dp.toPx()
+                        if (!trailing || !showScrubberLatest) return@awaitEachGesture
+                        var previous = down.position
+                        var totalX = 0f
+                        var totalY = 0f
+                        var captured = false
+                        var lastCell = -1
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val active = event.changes.filter { it.pressed }
+                                if (active.size > 1) break
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+                                val delta = change.position - previous
+                                previous = change.position
+                                if (!captured) {
+                                    totalX += delta.x
+                                    totalY += delta.y
+                                    if (kotlin.math.abs(totalX) > viewConfiguration.touchSlop && kotlin.math.abs(totalX) >= kotlin.math.abs(totalY)) break
+                                    if (kotlin.math.abs(totalY) > viewConfiguration.touchSlop) {
+                                        captured = true
+                                        dragging = true
+                                    } else continue
+                                }
+                                change.consume()
+                                val next = (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                dragFraction = next
+                                scrubberActive = true
+                                activityRevision++
+                                val cell = DateGroupUseCase.gridCellIndexForFraction(scrubberGroups, next)
+                                if (cell != lastCell) { gridState.requestScrollToItem(cell); lastCell = cell }
                             }
-                            change.consume()
-                            val next = (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        } finally { dragging = false }
+                    }
+                }) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(gridColumns),
+                    state = gridState,
+                    contentPadding = PaddingValues(1.dp),
+                    horizontalArrangement = Arrangement.spacedBy(1.dp),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged { onGridMeasured(it.width) }
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                var previousRadius = 0f
+                                var wasMultiPointer = false
+                                var previousPointerIds = emptySet<PointerId>()
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Main)
+                                    val active = event.changes.filter { it.pressed }
+                                    if (active.size < 2) {
+                                        if (wasMultiPointer) onGestureEndLatest()
+                                        wasMultiPointer = false
+                                        previousRadius = 0f
+                                        previousPointerIds = emptySet()
+                                        if (active.isEmpty()) break
+                                    } else {
+                                        val centerX = active.map { it.position.x }.average().toFloat()
+                                        val centerY = active.map { it.position.y }.average().toFloat()
+                                        val radius = active.map { change ->
+                                            val dx = change.position.x - centerX
+                                            val dy = change.position.y - centerY
+                                            kotlin.math.sqrt(dx * dx + dy * dy)
+                                        }.average().toFloat()
+                                        val pointerIds = active.map { it.id }.toSet()
+                                        if (wasMultiPointer && samePointerMembership(pointerIds, previousPointerIds) && previousRadius > 0f && radius > 0f) {
+                                            onPinchZoomLatest(radius / previousRadius)
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                        wasMultiPointer = true
+                                        previousRadius = radius
+                                        previousPointerIds = pointerIds
+                                    }
+                                }
+                            }
+                        },
+                ) {
+                    dateGroups.forEach { group ->
+                        item(key = "header:${group.label}", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
+                            DateGroupHeader(group)
+                        }
+                        group.items.forEach { item ->
+                            val tileKey = "${item.id}:${item.isVideo}"
+                            val favouriteKey = item.toFavouriteKey()
+                            item(key = tileKey, contentType = "tile") {
+                                MediaTile(
+                                    item = item,
+                                    requestSizePx = requestSizePx,
+                                    tileKey = tileKey,
+                                    favouriteKey = favouriteKey,
+                                    isFavourite = favouriteKey in favouriteKeys,
+                                    isSelecting = multiSelectState.isSelecting,
+                                    isSelected = favouriteKey in multiSelectState.selectedKeys,
+                                    modifier = if (tileKey == sharedKey && !item.isVideo) {
+                                        with(sharedTransitionScope) {
+                                            Modifier.sharedElement(
+                                                rememberSharedContentState(tileKey),
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                            )
+                                        }
+                                    } else Modifier,
+                                    onClick = {
+                                        if (multiSelectStateLatest().isSelecting) {
+                                            toggleKeyInSelection(favouriteKey)
+                                        } else {
+                                            val index = indexByKey[tileKey]
+                                            if (index != null) {
+                                                onOpenViewer(index)
+                                            }
+                                        }
+                                    },
+                                    onDragStart = { key -> toggleKeyInSelection(key) },
+                                    onDragPosition = { key, position -> handleDragPosition(key, position) },
+                                    onTilePositioned = { key, bounds -> dragSelection.onTilePositioned(key, bounds) },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (scrubberGroups.size >= 8) {
+                    DateScrubberOverlay(
+                        fraction = fraction, label = label, alpha = scrubberAlpha,
+                        onProgress = { next ->
                             dragFraction = next
                             scrubberActive = true
                             activityRevision++
-                            val cell = DateGroupUseCase.gridCellIndexForFraction(scrubberGroups, next)
-                            if (cell != lastCell) { gridState.requestScrollToItem(cell); lastCell = cell }
-                        }
-                    } finally { dragging = false }
+                            gridState.requestScrollToItem(DateGroupUseCase.gridCellIndexForFraction(scrubberGroups, next))
+                        },
+                    )
                 }
-            }) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(gridColumns),
-                state = gridState,
-                contentPadding = PaddingValues(1.dp),
-                horizontalArrangement = Arrangement.spacedBy(1.dp),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onSizeChanged { onGridMeasured(it.width) }
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            var previousRadius = 0f
-                            var wasMultiPointer = false
-                            var previousPointerIds = emptySet<PointerId>()
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Main)
-                                val active = event.changes.filter { it.pressed }
-                                if (active.size < 2) {
-                                    if (wasMultiPointer) onGestureEndLatest()
-                                    wasMultiPointer = false
-                                    previousRadius = 0f
-                                    previousPointerIds = emptySet()
-                                    if (active.isEmpty()) break
-                                } else {
-                                    val centerX = active.map { it.position.x }.average().toFloat()
-                                    val centerY = active.map { it.position.y }.average().toFloat()
-                                    val radius = active.map { change ->
-                                        val dx = change.position.x - centerX
-                                        val dy = change.position.y - centerY
-                                        kotlin.math.sqrt(dx * dx + dy * dy)
-                                    }.average().toFloat()
-                                    val pointerIds = active.map { it.id }.toSet()
-                                    if (wasMultiPointer && samePointerMembership(pointerIds, previousPointerIds) && previousRadius > 0f && radius > 0f) {
-                                        onPinchZoomLatest(radius / previousRadius)
-                                        event.changes.forEach { it.consume() }
-                                    }
-                                    wasMultiPointer = true
-                                    previousRadius = radius
-                                    previousPointerIds = pointerIds
-                                }
-                            }
-                        }
-                    },
-            ) {
-                dateGroups.forEach { group ->
-                    item(key = "header:${group.label}", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
-                        DateGroupHeader(group)
-                    }
-                    group.items.forEach { item ->
-                        val tileKey = "${item.id}:${item.isVideo}"
-                        val favouriteKey = item.toFavouriteKey()
-                        item(key = tileKey, contentType = "tile") {
-                            MediaTile(
-                                item = item,
-                                requestSizePx = requestSizePx,
-                                tileKey = tileKey,
-                                favouriteKey = favouriteKey,
-                                isFavourite = favouriteKey in favouriteKeys,
-                                isSelecting = multiSelectState.isSelecting,
-                                isSelected = favouriteKey in multiSelectState.selectedKeys,
-                                modifier = if (tileKey == sharedKey && !item.isVideo) {
-                                    with(sharedTransitionScope) {
-                                        Modifier.sharedElement(
-                                            rememberSharedContentState(tileKey),
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                        )
-                                    }
-                                } else Modifier,
-                                onClick = {
-                                    if (multiSelectStateLatest().isSelecting) {
-                                        toggleKeyInSelection(favouriteKey)
-                                    } else {
-                                        val index = indexByKey[tileKey]
-                                        if (index != null) {
-                                            onOpenViewer(index)
-                                        }
-                                    }
-                                },
-                                onDragStart = { key -> toggleKeyInSelection(key) },
-                                onDragPosition = { key, position -> handleDragPosition(key, position) },
-                                onTilePositioned = { key, bounds -> dragSelection.onTilePositioned(key, bounds) },
-                            )
-                        }
-                    }
                 }
-            }
-            if (scrubberGroups.size >= 8) {
-                DateScrubberOverlay(
-                    fraction = fraction, label = label, alpha = scrubberAlpha,
-                    onProgress = { next ->
-                        dragFraction = next
-                        scrubberActive = true
-                        activityRevision++
-                        gridState.requestScrollToItem(DateGroupUseCase.gridCellIndexForFraction(scrubberGroups, next))
-                    },
-                )
-            }
             }
         }
     }
