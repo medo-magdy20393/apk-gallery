@@ -12,10 +12,12 @@ import androidx.navigation.navArgument
 import com.apkgallery.data.FavouritesSource
 import com.apkgallery.data.IgnoredFoldersSource
 import com.apkgallery.data.MediaSource
+import com.apkgallery.data.MediaAnalysisSource
 import com.apkgallery.data.SettingsSource
 import com.apkgallery.domain.MediaAccess
 import com.apkgallery.ui.screens.AlbumScreen
 import com.apkgallery.ui.screens.FavouritesScreen
+import com.apkgallery.ui.screens.CleanupAnalysisScreen
 import com.apkgallery.ui.screens.HomeScreen
 import com.apkgallery.ui.screens.IgnoredFoldersScreen
 import com.apkgallery.ui.screens.SearchScreen
@@ -29,6 +31,9 @@ fun GalleryNavHost(
     mediaAccess: MediaAccess = MediaAccess.Full,
     onManageMediaAccess: () -> Unit = {},
     modifier: Modifier = Modifier,
+    analysisSource: MediaAnalysisSource? = null,
+    onStartAnalysis: () -> Unit = {},
+    onStartAnalysisOver: suspend () -> Unit = {},
 ) {
     val navController: NavHostController = rememberNavController()
 
@@ -54,6 +59,9 @@ fun GalleryNavHost(
                 onSearchClick = {
                     navController.navigate("search")
                 },
+                onShowCleanup = if (analysisSource != null) {
+                    { navController.navigate("cleanup") }
+                } else null,
                 mediaAccess = mediaAccess,
                 onManageMediaAccess = onManageMediaAccess,
             )
@@ -102,6 +110,19 @@ fun GalleryNavHost(
                 ignoredFoldersSource = ignoredFoldersSource,
                 onBack = { navController.popBackStack() },
             )
+        }
+
+        if (analysisSource != null) {
+            composable("cleanup") {
+                CleanupAnalysisScreen(
+                    mediaSource = mediaSource,
+                    ignoredFoldersSource = ignoredFoldersSource,
+                    analysisSource = analysisSource,
+                    onBack = { navController.popBackStack() },
+                    onStart = onStartAnalysis,
+                    onStartOver = onStartAnalysisOver,
+                )
+            }
         }
     }
 }

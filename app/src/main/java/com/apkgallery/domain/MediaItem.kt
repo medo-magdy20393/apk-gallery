@@ -12,6 +12,9 @@ data class MediaItem(
     val durationMs: Long = 0,
     /** File display name, e.g. "IMG_0001.jpg"; Search matches against it. */
     val name: String = "",
+    val sizeBytes: Long = 0,
+    /** Modified time in epoch milliseconds; zero means unknown. */
+    val dateModified: Long = 0,
 )
 
 fun MediaItem.toFavouriteKey(): FavouriteKey = FavouriteKey(id, isVideo)

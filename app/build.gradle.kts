@@ -148,6 +148,7 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.work.runtime.ktx)
     ksp(libs.room.compiler)
 
     debugImplementation(libs.compose.ui.tooling)

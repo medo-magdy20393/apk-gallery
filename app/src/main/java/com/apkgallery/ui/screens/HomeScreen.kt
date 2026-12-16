@@ -47,6 +47,7 @@ fun HomeScreen(
     onManageMediaAccess: () -> Unit = {},
     modifier: Modifier = Modifier,
     onSearchClick: () -> Unit = {},
+    onShowCleanup: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val viewModel: HomeViewModel = viewModel(
@@ -88,6 +89,15 @@ fun HomeScreen(
                                     onShowIgnoredFolders()
                                 },
                             )
+                            if (onShowCleanup != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Cleanup") },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onShowCleanup()
+                                    },
+                                )
+                            }
                         }
                     }
                 },

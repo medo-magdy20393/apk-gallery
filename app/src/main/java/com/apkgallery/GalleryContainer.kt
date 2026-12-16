@@ -7,10 +7,13 @@ import com.apkgallery.data.IgnoredFoldersSource
 import com.apkgallery.data.MediaDetailsReader
 import com.apkgallery.data.MediaSource
 import com.apkgallery.data.MediaStoreMediaSource
+import com.apkgallery.data.MediaAnalysisSource
+import com.apkgallery.data.RoomMediaAnalysisSource
 import com.apkgallery.data.RoomFavouritesSource
 import com.apkgallery.data.RoomIgnoredFoldersSource
 import com.apkgallery.data.SharedPreferencesSettingsSource
 import com.apkgallery.data.SettingsSource
+import com.apkgallery.work.MediaAnalysisScheduler
 import com.apkgallery.data.local.GalleryDatabase
 import kotlinx.coroutines.CoroutineScope
 
@@ -31,9 +34,17 @@ class GalleryContainer(
     val mediaSource: MediaSource = mediaStoreSource
     val favouritesSource: FavouritesSource = RoomFavouritesSource(database.favouriteDao())
     val ignoredFoldersSource: IgnoredFoldersSource = RoomIgnoredFoldersSource(database.ignoredFolderDao())
+    val mediaAnalysisSource: MediaAnalysisSource = RoomMediaAnalysisSource(database)
     val mediaDetailsReader: MediaDetailsReader = AndroidMediaDetailsReader(appContext)
     val settingsSource: SettingsSource = SharedPreferencesSettingsSource(
         appContext.getSharedPreferences("gallery_settings", Context.MODE_PRIVATE),
+    )
+    val mediaAnalysisScheduler = MediaAnalysisScheduler(
+        appContext,
+        applicationScope,
+        mediaSource,
+        ignoredFoldersSource,
+        mediaAnalysisSource,
     )
 
     /** Refresh the shared snapshot on foreground/resume and on permission grant. */

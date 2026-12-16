@@ -33,6 +33,7 @@ import com.apkgallery.ui.navigation.GalleryNavHost
 import com.apkgallery.ui.screens.LocalMediaDetailsReader
 import com.apkgallery.ui.screens.PermissionScreen
 import com.apkgallery.ui.theme.GalleryTheme
+import com.apkgallery.work.MediaAnalysisWorker
 
 class MainActivity : ComponentActivity() {
 
@@ -140,6 +141,11 @@ class MainActivity : ComponentActivity() {
                                                 .apply()
                                             launchMediaPermissionRequest()
                                         }
+                                    },
+                                    analysisSource = container.mediaAnalysisSource,
+                                    onStartAnalysis = container.mediaAnalysisScheduler::activate,
+                                    onStartAnalysisOver = {
+                                        MediaAnalysisWorker.startOver(applicationContext)
                                     },
                                 )
                             }
