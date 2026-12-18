@@ -17,7 +17,7 @@ import com.apkgallery.data.SettingsSource
 import com.apkgallery.domain.MediaAccess
 import com.apkgallery.ui.screens.AlbumScreen
 import com.apkgallery.ui.screens.FavouritesScreen
-import com.apkgallery.ui.screens.CleanupAnalysisScreen
+import com.apkgallery.ui.screens.CleanupScreen
 import com.apkgallery.ui.screens.HomeScreen
 import com.apkgallery.ui.screens.IgnoredFoldersScreen
 import com.apkgallery.ui.screens.SearchScreen
@@ -114,13 +114,16 @@ fun GalleryNavHost(
 
         if (analysisSource != null) {
             composable("cleanup") {
-                CleanupAnalysisScreen(
+                CleanupScreen(
                     mediaSource = mediaSource,
+                    favouritesSource = favouritesSource,
                     ignoredFoldersSource = ignoredFoldersSource,
                     analysisSource = analysisSource,
                     onBack = { navController.popBackStack() },
                     onStart = onStartAnalysis,
                     onStartOver = onStartAnalysisOver,
+                    mediaAccess = mediaAccess,
+                    onManageMediaAccess = onManageMediaAccess,
                 )
             }
         }

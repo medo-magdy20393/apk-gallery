@@ -360,6 +360,58 @@ class CleanupUseCaseTest {
         assertTrue(suggestions.duplicateGroups.isEmpty())
     }
 
+    // --- Summary ---
+
+    @Test fun summaryCountsEveryCategoryOnceAndNeverDoubleCountsSharedItems() {
+        // One large video (id 2) is at once a duplicate copy, a large video and
+        // a screenshot; its keeper twin (id 1) is itself a large video. The
+        // combined space counts each item exactly once.
+        val keeper = item(id = 1, addedAt = 100, video = true, sizeBytes = 100L * 1024 * 1024)
+        val copy = item(
+            id = 2, addedAt = 200, video = true, sizeBytes = 100L * 1024 * 1024,
+            bucket = "Screenshots", path = "Pictures/Screenshots/",
+        )
+        val similarFirst = item(id = 5, addedAt = 1_000, sizeBytes = 3_000)
+        val similarSecond = item(id = 6, addedAt = 5_000, sizeBytes = 4_000)
+        val lone = item(id = 7, addedAt = 600, sizeBytes = 5_000)
+        val suggestions = CleanupUseCase.suggest(
+            listOf(keeper, copy, similarFirst, similarSecond, lone),
+            listOf(
+                record(keeper, contentHash = "same"),
+                record(copy, contentHash = "same"),
+                record(similarFirst, perceptualHash = 0L),
+                record(similarSecond, perceptualHash = 1L),
+            ),
+        )
+        val summary = CleanupUseCase.summarize(suggestions)
+        assertEquals(1, summary.duplicateGroups)
+        assertEquals(1, summary.similarGroups)
+        assertEquals(2, summary.largeVideos)
+        assertEquals(1, summary.screenshots)
+        assertEquals(keeper.sizeBytes + copy.sizeBytes, summary.reclaimableBytes)
+    }
+
+    @Test fun summarySimilarGroupsSuggestNoReclaimableSpace() {
+        val first = item(id = 1, addedAt = 0, sizeBytes = 3_000)
+        val second = item(id = 2, addedAt = 4_000, sizeBytes = 4_000)
+        val suggestions = CleanupUseCase.suggest(
+            listOf(first, second),
+            listOf(record(first, perceptualHash = 0L), record(second, perceptualHash = 1L)),
+        )
+        val summary = CleanupUseCase.summarize(suggestions)
+        assertEquals(1, summary.similarGroups)
+        assertEquals(0L, summary.reclaimableBytes)
+    }
+
+    @Test fun emptySuggestionsSummarizeToNothing() {
+        val summary = CleanupUseCase.summarize(CleanupSuggestions(emptyList(), emptyList(), emptyList(), emptyList()))
+        assertEquals(0, summary.duplicateGroups)
+        assertEquals(0, summary.similarGroups)
+        assertEquals(0, summary.largeVideos)
+        assertEquals(0, summary.screenshots)
+        assertEquals(0L, summary.reclaimableBytes)
+    }
+
     private fun item(
         id: Long,
         addedAt: Long,

@@ -24,6 +24,22 @@ data class CleanupSuggestions(
     val screenshots: List<MediaItem>,
 )
 
+/** The at-a-glance numbers atop the Cleanup screen for one visible snapshot. */
+data class CleanupSummary(
+    val duplicateGroups: Int,
+    val similarGroups: Int,
+    val largeVideos: Int,
+    val screenshots: Int,
+    /**
+     * Bytes freed by trashing every suggested removal exactly once: duplicate
+     * copies beyond their keepers, large videos and screenshots. Similar
+     * groups pre-select nothing, so they suggest no removal. A Media Item
+     * that appears in several categories — a screenshot that is also a large
+     * video and a duplicate copy, say — is counted a single time.
+     */
+    val reclaimableBytes: Long,
+)
+
 /**
  * Pure Cleanup rules: visible Media Items plus Media Analysis records become
  * suggestions. The categories are independent — one Media Item may appear in
@@ -65,6 +81,24 @@ object CleanupUseCase {
             similarGroups = similarGroups(items, recordsByKey),
             largeVideos = largeVideos(items),
             screenshots = screenshots(items),
+        )
+    }
+
+    /** The summary numbers for one snapshot's suggestions. */
+    fun summarize(suggestions: CleanupSuggestions): CleanupSummary {
+        val removable = buildList {
+            suggestions.duplicateGroups.forEach { group ->
+                addAll(group.items.asSequence().filterNot { it == group.keeper })
+            }
+            addAll(suggestions.largeVideos)
+            addAll(suggestions.screenshots)
+        }.distinct()
+        return CleanupSummary(
+            duplicateGroups = suggestions.duplicateGroups.size,
+            similarGroups = suggestions.similarGroups.size,
+            largeVideos = suggestions.largeVideos.size,
+            screenshots = suggestions.screenshots.size,
+            reclaimableBytes = removable.sumOf { it.sizeBytes },
         )
     }
 
