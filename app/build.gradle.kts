@@ -23,9 +23,9 @@ android {
         minSdk = 26
         targetSdk = 35
         // CI injects a monotonic VERSION_CODE (BASE 1000 + run * 100 + attempt,
-        // see build-android-release.yml). Local builds keep the 2.0.0 code.
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 2
-        versionName = "2.0.0"
+        // see build-android-release.yml). Local builds keep the next 2.1.0 code.
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 3
+        versionName = "2.1.0"
         // Compose UI tests use JUnit4; register the AndroidX runner so the
         // instrumentation APK declares androidx.test.runner.AndroidJUnitRunner
         // instead of the legacy android.test.InstrumentationTestRunner.

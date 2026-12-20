@@ -58,3 +58,27 @@ _Avoid_: zoom level, grid size
 **Date Scrubber**:
 The draggable track beside a long grid that maps position to Date Groups so the user can jump by date.
 _Avoid_: scrollbar, fast scroll
+
+**Search Result**:
+The Albums whose names match a query, plus the Media Items whose file names or dates match.
+_Avoid_: hits, matches (in domain discussion)
+
+**Media Analysis**:
+An app-private, on-device record per Media Item — byte size, optional content hash and optional perceptual hash — used to build Cleanup suggestions. Never transmitted.
+_Avoid_: index, AI, ML, scanning
+
+**Duplicate Group**:
+Two or more Media Items with byte-identical content.
+_Avoid_: dupes, twins
+
+**Similar Group**:
+A run of Photos added within seconds of each other whose perceptual hashes are very close, as in burst shooting.
+_Avoid_: burst, near-duplicates
+
+**Clutter**:
+Media Items worth reviewing that are not duplicates: large videos and screenshots.
+_Avoid_: junk, mess
+
+**Cleanup**:
+The screen that presents Duplicate Groups, Similar Groups and Clutter for review. It only suggests; deletion always goes through the system dialog.
+_Avoid_: cleaner, storage saver

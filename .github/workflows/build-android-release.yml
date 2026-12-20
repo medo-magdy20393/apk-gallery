@@ -61,7 +61,7 @@ jobs:
             exit 1
           fi
           VERSION_CODE=$((1000 + RUN_NUMBER * 100 + RUN_ATTEMPT))
-          VERSION_NAME="2.0.0"
+          VERSION_NAME="2.1.0"
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"

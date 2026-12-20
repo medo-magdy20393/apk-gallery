@@ -1,5 +1,6 @@
 package com.apkgallery.ui.screens
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -850,7 +851,9 @@ private fun CleanupTrashBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onCancel) { Text("Cancel") }
-                Button(enabled = canTrash, onClick = onTrash) { Text("Move to Trash") }
+                Button(enabled = canTrash, onClick = onTrash) {
+                    Text(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "Move to Trash" else "Delete")
+                }
             }
         }
     }

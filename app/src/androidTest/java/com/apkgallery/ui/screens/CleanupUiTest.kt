@@ -1,5 +1,6 @@
 package com.apkgallery.ui.screens
 
+import android.os.Build
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -38,6 +39,7 @@ class CleanupUiTest {
 
     private val ignoredFoldersSource = FakeIgnoredFoldersSource()
     private val favouritesSource = FakeFavouritesSource()
+    private val trashLabel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "Move to Trash" else "Delete"
 
     private fun setContent(
         mediaSource: FakeMediaSource,
@@ -105,14 +107,14 @@ class CleanupUiTest {
         // Nothing is ever pre-selected in Similar Groups.
         composeTestRule.onNodeWithText("IMG_0001.jpg").assertIsNotSelected()
         composeTestRule.onNodeWithText("IMG_0002.jpg").assertIsNotSelected()
-        composeTestRule.onAllNodesWithText("Move to Trash").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText(trashLabel).assertCountEquals(0)
 
         composeTestRule.onNodeWithText("Select group").performClick()
 
         composeTestRule.onNodeWithText("2 selected").assertIsDisplayed()
         composeTestRule.onNodeWithText("IMG_0001.jpg").assertIsSelected()
         composeTestRule.onNodeWithText("IMG_0002.jpg").assertIsSelected()
-        composeTestRule.onNodeWithText("Move to Trash").assertIsDisplayed()
+        composeTestRule.onNodeWithText(trashLabel).assertIsDisplayed()
 
         // Tapping a selected row toggles it back out again.
         composeTestRule.onNodeWithText("IMG_0001.jpg").performClick()
@@ -305,7 +307,7 @@ class CleanupUiTest {
             composeTestRule.onAllNodesWithText("0 selected").fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithText("0 selected").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Move to Trash").assertIsNotEnabled()
+        composeTestRule.onNodeWithText(trashLabel).assertIsNotEnabled()
         composeTestRule.onAllNodesWithText("SHOT_0001.jpg").assertCountEquals(0)
 
         // Un-ignoring brings the row back — without the stale selection.

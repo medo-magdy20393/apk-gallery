@@ -77,7 +77,7 @@ Repo → Settings → Environments → `release`:
 - Application ID: `com.eslam.apkgallery` for the production release. The Kotlin
   namespace stays `com.apkgallery`, and debug/dev builds keep `com.apkgallery`
   as their application ID so existing debug installs are not disrupted.
-- Version: display name `2.0.0`. CI version code is
+- Version: display name `2.1.0`. CI version code is
   `1000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT`, with
   `GITHUB_RUN_ATTEMPT < 100` enforced so codes stay monotonic and unique. The
   build job verifies the unsigned APK's application ID, version code and version
