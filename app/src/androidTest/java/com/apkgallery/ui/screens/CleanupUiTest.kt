@@ -66,10 +66,12 @@ class CleanupUiTest {
         val keeper = photo(id = 1L, name = "IMG_0001.jpg", addedAt = 1_000, sizeBytes = 1_000_000)
         val copy = photo(id = 2L, name = "IMG_0002.jpg", addedAt = 2_000, sizeBytes = 1_000_000)
         val mediaSource = FakeMediaSource().apply { addItems(keeper, copy) }
+        // 11 dHash bits apart — beyond SIMILAR_THRESHOLD_BITS — so the pair
+        // forms only a Duplicate group and each name renders once.
         val analysisSource = FakeAnalysisSource(
             listOf(
                 record(keeper, contentHash = "same", perceptualHash = 0L),
-                record(copy, contentHash = "same", perceptualHash = 1L shl 20),
+                record(copy, contentHash = "same", perceptualHash = 0x7FFL),
             ),
         )
         favouritesSource.toggle(copy.toFavouriteKey())
@@ -229,10 +231,12 @@ class CleanupUiTest {
         val keeper = photo(id = 1L, name = "IMG_0001.jpg", addedAt = 1_000, sizeBytes = 1_000_000)
         val copy = photo(id = 2L, name = "IMG_0002.jpg", addedAt = 2_000, sizeBytes = 1_000_000)
         val mediaSource = FakeMediaSource().apply { addItems(keeper, copy) }
+        // 11 dHash bits apart — beyond SIMILAR_THRESHOLD_BITS — so the pair
+        // forms only a Duplicate group and each name renders once.
         val analysisSource = FakeAnalysisSource(
             listOf(
                 record(keeper, contentHash = "same", perceptualHash = 0L),
-                record(copy, contentHash = "same", perceptualHash = 1L shl 20),
+                record(copy, contentHash = "same", perceptualHash = 0x7FFL),
             ),
         )
         setContent(mediaSource, analysisSource)
